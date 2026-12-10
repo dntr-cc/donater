@@ -1,15 +1,12 @@
 <?php
 
 use App\Bot\CommandWrapper;
-use App\Collections\RowCollection;
 use App\Models\Donate;
 use App\Models\Fundraising;
 use App\Models\Prize;
 use App\Services\ChartService;
-use App\Services\GoogleServiceSheets;
 use App\Services\RowCollectionService;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 use Telegram\Bot\Laravel\Facades\Telegram;
@@ -70,11 +67,6 @@ Route::get('/login', [App\Http\Controllers\Auth\LoginController::class, 'showLog
 Route::post('/login', [App\Http\Controllers\Auth\LoginController::class, 'login'])->name('login');
 Route::post('/logout', [App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout');
 
-Route::get('/zvit', static fn() => redirect(route('welcome'), Response::HTTP_MOVED_PERMANENTLY));
-Route::get('/fundraising', static fn() => redirect(route('welcome'), Response::HTTP_MOVED_PERMANENTLY));
-Route::get('/zvit/{fundraising}', static fn() => redirect(route('welcome'), Response::HTTP_MOVED_PERMANENTLY));
-Route::get('/fundraising/wait', static fn() => redirect(route('welcome'), Response::HTTP_MOVED_PERMANENTLY));
-Route::get('/fundraising/close', static fn() => redirect(route('welcome'), Response::HTTP_MOVED_PERMANENTLY));
 Route::post('/fundraising', [App\Http\Controllers\FundraisingController::class, 'store'])->name('fundraising.create');
 Route::post('/fundraising/avatar', [App\Http\Controllers\FundraisingController::class, 'storeAvatar'])->name('fundraising.avatar');
 Route::post('/fundraising/key', [App\Http\Controllers\FundraisingController::class, 'checkKey'])->name('fundraising.key');
@@ -90,6 +82,18 @@ Route::get('/fundraising/{fundraising}/stop', [App\Http\Controllers\FundraisingC
 Route::get('/fundraising/{fundraising}', [App\Http\Controllers\FundraisingController::class, 'show'])->name('fundraising.show');
 Route::post('/fundraising/{fundraising}/prize/{prize}', [App\Http\Controllers\FundraisingController::class, 'addPrize']);
 Route::delete('/fundraising/{fundraising}/prize/{prize}', [App\Http\Controllers\FundraisingController::class, 'delPrize']);
+
+Route::get('/fundraisings', static fn() => view('fundraising.index', ['fundraisings' => Fundraising::query()
+    ->paginate(config('app.per_page.funds'))]))->name('fundraisings')->middleware(['super']);
+Route::get('/fundraisings/opened', static fn() => view('fundraising.index', ['fundraisings' => Fundraising::query()
+    ->where('is_enabled', '=', true)
+    ->paginate(config('app.per_page.funds'))]))->name('fundraisings.opened')->middleware(['super']);
+Route::get('/fundraisings/deleted', static fn() => view('fundraising.index', ['fundraisings' => Fundraising::query()
+    ->withTrashed()
+    ->whereNotNull('deleted_at')
+    ->paginate(config('app.per_page.funds'))]))->name('fundraisings.deleted')->middleware(['super']);
+Route::get('/fundraising/{fundraising}/restore', [App\Http\Controllers\FundraisingController::class, 'restore'])->name('fundraising.restore')->middleware(['super'])->withTrashed();
+Route::get('/fundraising/{fundraising}/delete', [App\Http\Controllers\FundraisingController::class, 'destroy'])->name('fundraising.delete')->middleware(['super']);
 
 Route::get('/u/{user}', [App\Http\Controllers\UserController::class, 'show'])->name('user');
 Route::post('/user/{user}/avatar', [App\Http\Controllers\UserController::class, 'updateAvatar'])->name('user.edit.avatar');

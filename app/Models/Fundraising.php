@@ -220,7 +220,7 @@ class Fundraising extends Model
         - коментарі до платежів не співпадають з реальними коментарями до платежів (таке було у багатьох наших волонтерів, це було багато разів)
         - формат дати відрізняється від того, що в запиті
 
-        Буду очікувати на пошту/мессенджер/за посиланням.
+        Буду очікувати на пошту яка вказана в додатку.
 
         Дякую.
         HTML;
@@ -308,7 +308,7 @@ class Fundraising extends Model
      */
     public function getPrizes(): ?Collection
     {
-        return self::with('prizes')->where('id', '=', $this->getId())->first()->prizes;
+        return self::with('prizes')?->where('id', '=', $this->getId())?->first()?->prizes ?? new Collection();
     }
 
     public function getId(): int
@@ -321,7 +321,7 @@ class Fundraising extends Model
      */
     public function getBookedPrizes(): ?Collection
     {
-        return self::with('booked_prizes')->where('id', '=', $this->getId())->first()->booked_prizes;
+        return self::with('booked_prizes')?->where('id', '=', $this->getId())?->first()?->booked_prizes ?? new Collection();
     }
 
     /**
@@ -399,12 +399,12 @@ class Fundraising extends Model
 
     public function getDonateCollection(): ?DonateCollection
     {
-        return self::with('donates')->where('id', '=', $this->getId())->first()->donates;
+        return self::with('donates')->withTrashed()->where('id', '=', $this->getId())->first()->donates;
     }
 
     public function getVolunteer(): ?User
     {
-        return self::with('volunteer')->where('id', '=', $this->getId())->first()->volunteer;
+        return self::with('volunteer')->withTrashed()->where('id', '=', $this->getId())->first()->volunteer;
     }
 
     public function getShortLink(): string
@@ -414,7 +414,9 @@ class Fundraising extends Model
 
     public function getClassByState(): string
     {
-        if ($this->isEnabled()) {
+        if ($this->getDeletedAt()) {
+            return 'bg-danger-subtle';
+        } elseif ($this->isEnabled()) {
             return 'bg-primary-subtle';
         } elseif ($this->donates->count()) {
             return 'bg-success-subtle';
@@ -434,6 +436,13 @@ class Fundraising extends Model
     public function isForget(): bool
     {
         return $this->forget;
+    }
+
+    public function setForget(bool $forget = false): self
+    {
+        $this->forget = $forget;
+
+        return $this;
     }
 
     /**
